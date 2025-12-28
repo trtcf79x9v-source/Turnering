@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turnering</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #e0e7ff, #f8fafc);
+      margin: 0;
+      padding: 30px;
+      color: var(--text);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 2.5rem;
+    }
+
+    h2 {
+      margin-top: 40px;
+      margin-bottom: 10px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: var(--card);
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+    }
+
+    .section {
+      margin-bottom: 30px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input, select {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5f5;
+      font-size: 15px;
+      flex: 1;
+    }
+
+    button {
+      padding: 12px 18px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: #1d4ed8;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 10px;
+    }
+
+    ul li {
+      padding: 8px 12px;
+      background: #f1f5f9;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    .points-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+    }
+
+    .player-card {
+      background: #f8fafc;
+      padding: 15px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 16px;
+    }
+
+    th, td {
+      padding: 14px;
+      text-align: center;
+    }
+
+    thead {
+      background: #e0e7ff;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .top1 { background: linear-gradient(90deg, #fde68a, #facc15); font-weight: 700; }
+    .top2 { background: linear-gradient(90deg, #e5e7eb, #cbd5e1); font-weight: 600; }
+    .top3 { background: linear-gradient(90deg, #fbcfe8, #f9a8d4); font-weight: 600; }
+
+    .badge {
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🏆 Turneringsoversigt</h1>
+    <p style="text-align:center; color: var(--muted)">Simpel pointbaseret turnering</p>
+
+    <div class="section">
+      <h2>1. Spillere</h2>
+      <div class="row">
+        <input id="playerInput" placeholder="Indtast spillernavn" />
+        <button onclick="addPlayer()">Tilføj</button>
+      </div>
+      <ul id="playerList"></ul>
+    </div>
+
+    <div class="section">
+      <h2>2. Spil</h2>
+      <div class="row">
+        <input id="gameInput" placeholder="Indtast spil" />
+        <button onclick="addGame()">Tilføj</button>
+      </div>
+      <ul id="gameList"></ul>
+    </div>
+
+    <div class="section">
+      <h2>3. Tildel point</h2>
+      <select id="gameSelect"></select>
+      <div id="pointsSection" class="points-grid"></div>
+    </div>
+
+    <div class="section">
+      <h2>Leaderboard</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Placering</th>
+            <th>Spiller</th>
+            <th>Point</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let players = [];
+    let games = [];
+    let scores = {};
+
+    function addPlayer() {
+      const name = playerInput.value.trim();
+      if (!name || players.includes(name)) return;
+      players.push(name);
+      scores[name] = 0;
+      playerInput.value = "";
+      renderPlayers();
+      renderPointsSection();
+    }
+
+    function addGame() {
+      const game = gameInput.value.trim();
+      if (!game) return;
+      games.push(game);
+      gameInput.value = "";
+      renderGames();
+    }
+
+    function renderPlayers() {
+      playerList.innerHTML = players.map(p => `<li>${p}</li>`).join('');
+      updateLeaderboard();
+    }
+
+    function renderGames() {
+      gameList.innerHTML = games.map(g => `<li>${g}</li>`).join('');
+      gameSelect.innerHTML = games.map(g => `<option>${g}</option>`).join('');
+    }
+
+    function renderPointsSection() {
+      pointsSection.innerHTML = players.map(p => `
+        <div class="player-card">
+          <strong>${p}</strong>
+          <select onchange="addPoints('${p}', this.value)">
+            <option value="">Vælg point</option>
+            <option value="6">6</option>
+            <option value="5">5</option>
+            <option value="4">4</option>
+            <option value="3">3</option>
+            <option value="2">2</option>
+            <option value="1">1</option>
+          </select>
+        </div>
+      `).join('');
+    }
+
+    function addPoints(player, points) {
+      if (!points) return;
+      scores[player] += parseInt(points);
+      updateLeaderboard();
+    }
+
+    function updateLeaderboard() {
+      const sorted = [...players].sort((a,b) => scores[b] - scores[a]);
+      leaderboard.innerHTML = sorted.map((p,i) => {
+        let cls = i===0?'top1':i===1?'top2':i===2?'top3':'';
+        return `<tr class="${cls}"><td>${i+1}</td><td>${p}</td><td>${scores[p]}</td></tr>`;
+      }).join('');
+    }
+  </script>
+</body>
+</html>
